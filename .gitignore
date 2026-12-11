@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.DS_Store
+
+# Raw unoptimized source media in root (used assets live in public/assets/)
+/*.mp4
+/*.pdf
