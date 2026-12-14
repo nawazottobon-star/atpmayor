@@ -215,7 +215,7 @@ function createWalkingMayor() {
   video.autoplay = true;
   video.play().catch(() => {
     const resume = () => {
-      video.play().catch(() => {});
+      video.play().catch(() => { });
       window.removeEventListener('pointerdown', resume);
       window.removeEventListener('scroll', resume);
     };
@@ -401,17 +401,17 @@ export class AuraPortfolioScene {
     this.scene.background = new THREE.Color(0x02040a);
     this.scene.fog = new THREE.FogExp2(0x02040a, 0.042);
 
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = this.canvas.parentElement?.clientWidth || window.innerWidth;
+    const h = this.canvas.parentElement?.clientHeight || window.innerHeight;
     this.camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 100);
-    this.camera.position.set(0, 1.75, 6.4);
+    this.camera.position.set(0, 1.68, 4.35);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
       powerPreference: 'high-performance'
     });
-    this.renderer.setSize(w, h);
+    this.renderer.setSize(w, h, false);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.96;
@@ -766,11 +766,11 @@ export class AuraPortfolioScene {
 
   handleResize() {
     if (this.disposed) return;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = this.canvas.parentElement?.clientWidth || window.innerWidth;
+    const h = this.canvas.parentElement?.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    this.renderer.setSize(w, h, false);
     this.composer.setSize(w, h);
   }
 
@@ -789,53 +789,20 @@ export class AuraPortfolioScene {
       p.mesh.position.y = p.baseY + Math.sin(elapsed * 1.2 + idx * 0.8) * 0.06;
     });
 
-    const s = this.scrollProgress;
+    const s = this.scrollProgress; // 0..1 within #universe section
 
-    // Show walking Mayor in Section 2 only (Section 3 has JourneyTimeline, Section 4 has PressClippingsStage)
-    this.mayor.root.visible = s > 0.16 && s < 0.38;
-    this.universeGroup.visible = s >= 0.17 && s <= 0.37;
+    this.mayor.root.visible = true;
+    this.universeGroup.visible = true;
     this.timelineGroup.visible = false;
     this.galleryGroup.visible = false;
 
     // Walk-through zigzag glide: cards pass by one at a time (Right -> Left -> Right -> Left)
-    const universeT = (s - 0.17) / 0.2;
-    this.universeGroup.position.z = THREE.MathUtils.lerp(0.2, 28.0, universeT);
+    this.universeGroup.position.z = THREE.MathUtils.lerp(0.2, 28.0, s);
 
-    const timelineT = (s - 0.39) / 0.22;
-    this.timelineGroup.position.x = THREE.MathUtils.lerp(0.6, -0.45, timelineT) + this.mouse.x * 0.18;
-    this.timelineGroup.rotation.y = 0;
-    if (this.clockGroup) this.clockGroup.rotation.z = Math.sin(elapsed * 0.25) * 0.04;
-
-    this.galleryGroup.position.x = 0.45;
-    this.galleryGroup.rotation.y = (s - 0.72) * 1.9 + this.mouse.x * 0.15;
-
-    // Cinematic camera choreography
-    let camX = this.mouse.x * 0.28;
-    let camY = 1.65 - this.mouse.y * 0.16;
-    let camZ = 6.2;
-
-    if (s < 0.2) {
-      const t = s / 0.2;
-      camZ = THREE.MathUtils.lerp(7.2, 4.5, t);
-      camY = THREE.MathUtils.lerp(1.4, 1.68, t) - this.mouse.y * 0.14;
-    } else if (s < 0.42) {
-      const t = (s - 0.2) / 0.22;
-      camZ = THREE.MathUtils.lerp(4.5, 4.1, t);
-      camY = 1.68 - this.mouse.y * 0.14;
-    } else if (s < 0.64) {
-      const t = (s - 0.42) / 0.22;
-      camX += THREE.MathUtils.lerp(-1.15, -0.65, t);
-      camZ = THREE.MathUtils.lerp(3.9, 3.75, t);
-      camY = THREE.MathUtils.lerp(1.25, 1.4, t) - this.mouse.y * 0.16;
-    } else if (s < 0.85) {
-      const t = (s - 0.64) / 0.21;
-      camZ = THREE.MathUtils.lerp(3.45, 3.2, t);
-      camY = 1.55 - this.mouse.y * 0.16;
-    } else {
-      const t = (s - 0.85) / 0.15;
-      camZ = THREE.MathUtils.lerp(3.2, 6.4, t);
-      camY = THREE.MathUtils.lerp(1.55, 1.75, t);
-    }
+    // Cinematic camera glide inside #universe
+    const camX = this.mouse.x * 0.28;
+    const camY = 1.66 - this.mouse.y * 0.14;
+    const camZ = THREE.MathUtils.lerp(4.6, 3.9, s);
 
     this.camera.position.set(camX, camY, camZ);
     this.camera.lookAt(0, 1.5, -0.6);

@@ -272,27 +272,65 @@ body.fallback-2d .lite-backdrop { opacity: 1; }
   color: var(--green-glow);
 }
 
-/* Pinned 480vh Cinema Track (6 seamless stages) */
-.cinema-track {
+/* Continuous Vertical Document Flow */
+.page-flow {
   position: relative;
-  height: 480vh;
-  z-index: 10;
-  pointer-events: none;
+  display: block;
+  width: 100%;
 }
 
-.cinema-viewport {
+.flow-section {
+  position: relative;
+  width: 100%;
+}
+
+.flow-hero {
+  height: 100vh;
+  min-height: 680px;
+}
+
+.flow-universe {
+  position: relative;
+  min-height: 135vh;
+  background: #02040a;
+}
+
+.universe-sticky-stage {
   position: sticky;
   top: 0;
-  height: 100vh;
   width: 100%;
+  height: 100vh;
   overflow: hidden;
+}
+
+.universe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.flow-universe .stage-corner {
+  position: relative;
+  z-index: 5;
   pointer-events: none;
 }
 
-.stage-layer {
-  position: absolute;
-  inset: 0;
-  transition: opacity 0.12s linear;
+.flow-timeline,
+.flow-archive,
+.flow-reel {
+  min-height: auto;
+}
+
+.flow-closing {
+  position: relative;
+  min-height: 600px;
+  display: grid;
+  place-items: center;
+  padding: 3.5rem 1.5rem 3rem;
+  background: radial-gradient(circle at 50% 50%, rgba(11, 78, 162, 0.16), #02040a 72%);
+  overflow: hidden;
 }
 
 /* STAGE 1: AURA HERO WITH KEYED SOUTH INDIAN INTRO VIDEO */
@@ -305,11 +343,18 @@ body.fallback-2d .lite-backdrop { opacity: 1; }
   position: relative;
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at 50% 48%, rgba(11, 78, 162, 0.22), #000000 66%);
+  background: #000000;
   display: grid;
   place-items: center;
   overflow: hidden;
-  transition: transform 0.1s linear;
+}
+
+.aura-hero-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 48%, rgba(11, 78, 162, 0.22), #000000 66%);
+  pointer-events: none;
 }
 
 .aura-hero-giant,
@@ -337,12 +382,13 @@ body.fallback-2d .lite-backdrop { opacity: 1; }
   filter: drop-shadow(0 0 36px rgba(11, 78, 162, 0.45)) drop-shadow(0 0 28px rgba(0, 135, 81, 0.35));
   user-select: none;
   pointer-events: none;
-  z-index: 1;
+  z-index: 10;
 }
 
 .aura-hero-video-canvas {
   position: relative;
-  z-index: 2;
+  z-index: 20;
+  mix-blend-mode: normal;
   height: min(88vh, 840px);
   width: auto;
   max-width: 92vw;
@@ -350,12 +396,91 @@ body.fallback-2d .lite-backdrop { opacity: 1; }
   pointer-events: none;
 }
 
+.aura-hero-giant {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+  background: none;
+  color: transparent;
+  filter: drop-shadow(0 0 38px rgba(11, 78, 162, 0.5)) drop-shadow(0 0 28px rgba(0, 135, 81, 0.4));
+}
+
+.aura-letter {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    #0b4ea2 0%,
+    #3b8bff 26%,
+    #ffffff 48%,
+    #ffffff 54%,
+    #00e68a 76%,
+    #008751 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  transform: translateY(115px) rotateX(30deg) scale(0.82);
+  transition:
+    opacity 0.75s ease,
+    transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--l-idx) * 0.065s);
+}
+
+.aura-hero-giant.is-risen .aura-letter {
+  animation:
+    auraSlamIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+    auraWave 3.8s ease-in-out infinite;
+  animation-delay:
+    calc(var(--l-idx) * 0.075s),
+    calc(1.0s + var(--l-idx) * 0.14s);
+}
+
+@keyframes auraSlamIn {
+  0% {
+    opacity: 0;
+    transform: translateY(140px) rotateX(65deg) scale(1.35);
+    filter: blur(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-14px) rotateX(-8deg) scale(1.04);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes auraWave {
+  0%, 100% {
+    background-position: 0% center;
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    background-position: 100% center;
+    transform: translateY(-8px) scale(1.03);
+  }
+}
+
 .aura-hero-meta {
   position: absolute;
   left: clamp(1.5rem, 6.5vw, 6.5rem);
   bottom: clamp(1.8rem, 5vh, 3.6rem);
-  z-index: 4;
+  z-index: 30;
   max-width: 440px;
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s ease 0.25s, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+}
+
+.aura-hero-meta.is-risen {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .aura-hero-name {
@@ -726,7 +851,7 @@ body.fallback-2d .lite-backdrop { opacity: 1; }
 .jtt-stage {
   position: relative;
   width: 100%;
-  height: 100vh;
+  height: 700px;
   background: radial-gradient(circle at 75% 32%, rgba(11, 78, 162, 0.16), #050505 68%);
   perspective: 1200px;
   transform-style: preserve-3d;
@@ -946,12 +1071,11 @@ body.fallback-2d .lite-backdrop { opacity: 1; }
 .pc-stage {
   position: relative;
   width: 100%;
-  height: 100vh;
   background: #07090d;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 4.5rem clamp(1.25rem, 4vw, 3rem) 2rem clamp(6.5rem, 10vw, 9.5rem);
+  padding: 3.5rem clamp(1.25rem, 4vw, 3rem) 2.5rem clamp(6.5rem, 10vw, 9.5rem);
   overflow: hidden;
 }
 
@@ -1444,12 +1568,11 @@ body.fallback-2d .lite-backdrop { opacity: 1; }
 .vr-stage {
   position: relative;
   width: 100%;
-  height: 100vh;
   background: radial-gradient(circle at 50% 50%, rgba(11, 78, 162, 0.16), #04070e 72%);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 4.4rem clamp(1.25rem, 4vw, 3.5rem) 2rem clamp(6.5rem, 10vw, 9.5rem);
+  padding: 3rem clamp(1.25rem, 4vw, 3.5rem) 3rem clamp(6.5rem, 10vw, 9.5rem);
   overflow: hidden;
 }
 

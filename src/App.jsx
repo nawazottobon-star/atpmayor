@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PROFILE,
   PILLARS,
   TIMELINE,
   MANDATE_STATS,
-  GALLERY_PANELS,
   PRESS_CLIPPINGS,
   BROADCAST_CLIPS
 } from './data.js';
@@ -18,25 +17,16 @@ const UI = {
   en: {
     loaderSub: 'ANANTAPUR MAYORAL PORTAL',
     hudRole: 'AMC MAYOR',
-    hudCenter: 'WELCOME TO MY WORLD',
     nav: [
-      { id: 0, label: 'HOME', target: 0.0 },
-      { id: 1, label: 'UNIVERSE', target: 0.21 },
-      { id: 2, label: 'JOURNEY', target: 0.42 },
-      { id: 3, label: 'ARCHIVE', target: 0.62 },
-      { id: 4, label: 'REEL', target: 0.80 },
-      { id: 5, label: 'CONNECT', target: 0.97 }
+      { id: 'hero', label: 'HOME' },
+      { id: 'universe', label: 'UNIVERSE' },
+      { id: 'timeline', label: 'JOURNEY' },
+      { id: 'archive', label: 'ARCHIVE' },
+      { id: 'reel', label: 'REEL' },
+      { id: 'connect', label: 'CONNECT' }
     ],
-    heroCta: 'SCROLL TO ENTER ↓',
     universeTitleTop: 'THE PEOPLE’S',
     universeTitleBottom: 'UNIVERSE',
-    universeHint: 'Click any orbiting 3D tile to inspect',
-    timelineTitleTop: 'A JOURNEY',
-    timelineTitleBottom: 'THROUGH TIME',
-    timelineHint: '2004 – 2026 • Click any curved 3D card',
-    mandateLabel: 'MANDATE & ARCHIVE',
-    mandateSub: '62,219 Votes • +5,981 Margin • 62 Wards',
-    openPressBtn: 'PRESS & BROADCAST ARCHIVE ↗',
     oathBadge: 'OATH OF OFFICE • NOV 23, 2026',
     pressHeading: 'HEADLINE PRESS CLIPPINGS (OCT – DEC 2026)',
     broadcastHeading: 'BROADCAST CLIPS & OATH SPEECH',
@@ -45,25 +35,16 @@ const UI = {
   te: {
     loaderSub: 'అనంతపురం మేయర్ పోర్టల్',
     hudRole: 'అనంతపురం మేయర్',
-    hudCenter: 'ప్రజా సేవలో నా ప్రయాణం',
     nav: [
-      { id: 0, label: 'హోమ్', target: 0.0 },
-      { id: 1, label: 'బాధ్యతలు', target: 0.21 },
-      { id: 2, label: 'ప్రయాణం', target: 0.42 },
-      { id: 3, label: 'ఆర్కైవ్', target: 0.62 },
-      { id: 4, label: 'వీడియోలు', target: 0.80 },
-      { id: 5, label: 'సంప్రదించండి', target: 0.97 }
+      { id: 'hero', label: 'హోమ్' },
+      { id: 'universe', label: 'బాధ్యతలు' },
+      { id: 'timeline', label: 'ప్రయాణం' },
+      { id: 'archive', label: 'ఆర్కైవ్' },
+      { id: 'reel', label: 'వీడియోలు' },
+      { id: 'connect', label: 'సంప్రదించండి' }
     ],
-    heroCta: 'ప్రయాణం చూడండి ↓',
     universeTitleTop: 'ప్రజా ఆశీర్వాద',
     universeTitleBottom: 'విశ్వం',
-    universeHint: 'వివరాల కోసం 3D కార్డ్‌పై క్లిక్ చేయండి',
-    timelineTitleTop: 'కాలంతో పాటు',
-    timelineTitleBottom: 'ప్రయాణం',
-    timelineHint: '2004 – 2026 • 3D కార్డ్‌పై క్లిక్ చేయండి',
-    mandateLabel: 'ప్రజా తీర్పు & ఆర్కైవ్',
-    mandateSub: '62,219 ఓట్లు • +5,981 మెజారిటీ • 62 డివిజన్లు',
-    openPressBtn: 'వార్తలు & వీడియోలు ↗',
     oathBadge: 'ప్రమాణ స్వీకారం • నవంబర్ 23, 2026',
     pressHeading: 'ప్రధాన పత్రికా వార్తలు (అక్టోబర్ – డిసెంబర్ 2026)',
     broadcastHeading: 'ప్రసార వీడియోలు & ప్రమాణ స్వీకారం',
@@ -72,21 +53,25 @@ const UI = {
 };
 
 export default function App() {
-  const [lang, setLang] = useState('en');
+  const [lang] = useState('en');
   const [loaded, setLoaded] = useState(false);
-  const [scrollP, setScrollP] = useState(0);
+  const [activeId, setActiveId] = useState('hero');
+  const [timelineVisible, setTimelineVisible] = useState(false);
   const [selectedPanel, setSelectedPanel] = useState(null);
   const [pressOpen, setPressOpen] = useState(false);
 
+  const universeRef = useRef(null);
+
   const [isLiteMode, setIsLiteMode] = useState(() => {
-    const prefersReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const lowCores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
+    const prefersReduced =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lowCores =
+      typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
     return Boolean(prefersReduced || lowCores);
   });
 
   const handleFallback = useCallback(() => setIsLiteMode(true), []);
   const handleSelectPanel = useCallback((panel) => setSelectedPanel(panel), []);
-  const handleScrollProgress = useCallback((p) => setScrollP(p), []);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'te' ? 'te' : 'en';
@@ -97,19 +82,28 @@ export default function App() {
   }, [isLiteMode]);
 
   useEffect(() => {
-    const timer = setTimeout(() => setLoaded(true), 450);
+    const timer = setTimeout(() => setLoaded(true), 420);
     return () => clearTimeout(timer);
   }, []);
 
+  // Observe natural vertical sections for active left nav & JourneyTimeline entrance
   useEffect(() => {
-    if (!isLiteMode) return;
-    const onScroll = () => {
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollP(maxScroll > 0 ? window.scrollY / maxScroll : 0);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [isLiteMode]);
+    const sections = document.querySelectorAll('.flow-section');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          setActiveId(entry.target.id);
+          if (entry.target.id === 'timeline') {
+            setTimelineVisible(true);
+          }
+        });
+      },
+      { threshold: 0.25 }
+    );
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -122,40 +116,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const scrollToRatio = (ratio) => {
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    window.scrollTo({ top: ratio * maxScroll, behavior: 'smooth' });
+  const scrollToSection = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
-
-  const activeIndex =
-    scrollP < 0.14
-      ? 0
-      : scrollP < 0.34
-      ? 1
-      : scrollP < 0.54
-      ? 2
-      : scrollP < 0.72
-      ? 3
-      : scrollP < 0.88
-      ? 4
-      : 5;
 
   const t = UI[lang];
-
-  // Clean non-overlapping section windows (zero double-exposure ghosting between sections)
-  const plateau = (p, start, fadeInEnd, fadeOutStart, end) => {
-    if (p <= start || p >= end) return 0;
-    if (p < fadeInEnd) return (p - start) / (fadeInEnd - start);
-    if (p > fadeOutStart) return (end - p) / (end - fadeOutStart);
-    return 1;
-  };
-
-  const heroVis = Math.max(0, Math.min(1, (0.14 - scrollP) / 0.03));
-  const universeVis = plateau(scrollP, 0.14, 0.17, 0.30, 0.33);
-  const timelineVis = plateau(scrollP, 0.33, 0.36, 0.51, 0.54);
-  const galleryVis = plateau(scrollP, 0.54, 0.57, 0.71, 0.74);
-  const reelVis = plateau(scrollP, 0.74, 0.77, 0.87, 0.90);
-  const closingVis = Math.max(0, Math.min(1, (scrollP - 0.90) / 0.03));
 
   return (
     <>
@@ -175,24 +140,9 @@ export default function App() {
         </div>
       </div>
 
-      {/* Three.js 3D Stage */}
-      <SceneCanvas
-        isLiteMode={isLiteMode}
-        onFallback={handleFallback}
-        onSelectPanel={handleSelectPanel}
-        onScrollProgress={handleScrollProgress}
-      />
-
-      {/* 2D Lite Backdrop */}
-      <div className="lite-backdrop" aria-hidden="true">
-        <div className="lite-orb lite-orb-blue" />
-        <div className="lite-orb lite-orb-green" />
-        <div className="lite-rings" />
-      </div>
-
       {/* Fixed Minimal Top HUD */}
       <header className="hud-top">
-        <button type="button" className="brand-lockup" onClick={() => scrollToRatio(0)}>
+        <button type="button" className="brand-lockup" onClick={() => scrollToSection('hero')}>
           <span className="brand-word">RAMESH</span>
           <span className="ysrcp-pill">
             <span className="dot-blue" />
@@ -201,18 +151,17 @@ export default function App() {
             <span>{t.hudRole}</span>
           </span>
         </button>
-
         <div className="hud-actions" aria-hidden="true" />
       </header>
 
-      {/* Left Chapter Nav (AURA ▶ style) */}
+      {/* Left Chapter Nav */}
       <nav className="chapter-nav" aria-label="Section navigation">
         {t.nav.map((item) => (
           <button
             key={item.id}
             type="button"
-            className={`chapter-link ${activeIndex === item.id ? 'active' : ''}`}
-            onClick={() => scrollToRatio(item.target)}
+            className={`chapter-link ${activeId === item.id ? 'active' : ''}`}
+            onClick={() => scrollToSection(item.id)}
           >
             <span className="tri">▶</span>
             <span>{item.label}</span>
@@ -220,161 +169,109 @@ export default function App() {
         ))}
       </nav>
 
-      {/* Pinned 600vh Cinema Scroll Track */}
-      <div className="cinema-track">
-        <div className="cinema-viewport">
-          {/* STAGE 1: AURA SOUTH INDIAN HERO INTRO */}
-          <section
-            className="stage-layer stage-hero"
-            style={{
-              opacity: heroVis,
-              pointerEvents: heroVis > 0.2 ? 'auto' : 'none'
-            }}
-          >
-            <AuraHero
-              scrollP={scrollP}
-              lang={lang}
-              fullName={PROFILE.fullName[lang]}
-              title={PROFILE.title[lang]}
-              onEnter={() => scrollToRatio(0.25)}
+      {/* Continuous Vertical Document Flow */}
+      <main className="page-flow">
+        {/* SECTION 1: HERO */}
+        <section id="hero" className="flow-section flow-hero">
+          <AuraHero
+            lang={lang}
+            fullName={PROFILE.fullName[lang]}
+            title={PROFILE.title[lang]}
+            onEnter={() => scrollToSection('universe')}
+          />
+        </section>
+
+        {/* SECTION 2: THE PEOPLE'S UNIVERSE (3D Walk-Through Corridor in normal flow) */}
+        <section id="universe" ref={universeRef} className="flow-section flow-universe">
+          <div className="universe-sticky-stage">
+            <SceneCanvas
+              isLiteMode={isLiteMode}
+              onFallback={handleFallback}
+              onSelectPanel={handleSelectPanel}
+              sectionRef={universeRef}
             />
-          </section>
 
-          {/* STAGE 2: THE PEOPLE'S UNIVERSE */}
-          <section
-            className="stage-layer stage-corner"
-            style={{
-              opacity: universeVis,
-              transform: `translateY(${(1 - universeVis) * 24}px)`,
-              pointerEvents: universeVis > 0.2 ? 'auto' : 'none'
-            }}
-          >
-            <span className="eyebrow">02 / YSRCP BC CELL &amp; AMC</span>
-            <h2 className="serif-display serif-line">
-              {t.universeTitleTop} {t.universeTitleBottom}
-            </h2>
-          </section>
+            <div className="stage-corner">
+              <span className="eyebrow">02 / YSRCP BC CELL &amp; AMC</span>
+              <h2 className="serif-display serif-line">
+                {t.universeTitleTop} {t.universeTitleBottom}
+              </h2>
+            </div>
 
-          {/* STAGE 3: A JOURNEY THROUGH TIME (3D Spatial Perspective Stage) */}
-          <section
-            className="stage-layer"
-            style={{
-              opacity: timelineVis,
-              transform: `scale(${0.96 + timelineVis * 0.04})`,
-              pointerEvents: timelineVis > 0.2 ? 'auto' : 'none'
-            }}
-          >
-            <JourneyTimeline visible={timelineVis > 0.15} lang={lang} />
-          </section>
-
-          {/* STAGE 4: PRESS & PAPER CLIPPINGS */}
-          <section
-            className="stage-layer"
-            style={{
-              opacity: galleryVis,
-              transform: `scale(${0.96 + galleryVis * 0.04})`,
-              pointerEvents: galleryVis > 0.2 ? 'auto' : 'none'
-            }}
-          >
-            <PressClippingsStage lang={lang} />
-          </section>
-
-          {/* STAGE 5: MAYOR IN ACTION (VIDEO REEL) */}
-          <section
-            className="stage-layer"
-            style={{
-              opacity: reelVis,
-              transform: `scale(${0.96 + reelVis * 0.04})`,
-              pointerEvents: reelVis > 0.2 ? 'auto' : 'none'
-            }}
-          >
-            <VideoReelStage lang={lang} />
-          </section>
-
-          {/* STAGE 5: CLOSING HERO & CONTACT */}
-          <section
-            className="stage-layer stage-closing"
-            style={{
-              opacity: Math.min(1, closingVis),
-              transform: `scale(${0.94 + Math.min(1, closingVis) * 0.06})`,
-              pointerEvents: closingVis > 0.2 ? 'auto' : 'none'
-            }}
-          >
-            <div className="closing-giant-text" aria-hidden="true">RAMESH</div>
-            <div className="closing-card">
-              <img
-                src="assets/images/mayor-closing.jpg"
-                alt="Mayor Chitlur Ramesh Goud wearing YSRCP scarf"
-                className="closing-photo"
-              />
-              <div className="closing-info">
-                <span className="eyebrow">{t.oathBadge}</span>
-                <blockquote className="closing-quote">{PROFILE.heroQuote[lang]}</blockquote>
-                <p className="closing-oath">{PROFILE.oathQuote[lang]}</p>
-                <div className="verified-bio">
-                  <div>{PROFILE.parents[lang]}</div>
-                  <div>{PROFILE.educationAffidavit[lang]}</div>
-                  <div>{PROFILE.contact.office[lang]}</div>
-                </div>
-                <div className="contact-links">
-                  <a href={PROFILE.contact.phoneHref} className="contact-chip">
-                    📞 {PROFILE.contact.phone}
-                  </a>
-                  <a
-                    href={PROFILE.contact.instagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="contact-chip"
-                  >
-                    Instagram
-                  </a>
-                  <a
-                    href={PROFILE.contact.facebook}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="contact-chip"
-                  >
-                    Facebook
-                  </a>
+            {isLiteMode && (
+              <div className="lite-content">
+                <div className="lite-grid">
+                  {PILLARS.map((p) => (
+                    <article key={p.id} className="glass-card">
+                      <div className="eyebrow">{p.code}</div>
+                      <h3>{p[lang].title}</h3>
+                      <p>{p[lang].sub}</p>
+                    </article>
+                  ))}
                 </div>
               </div>
-            </div>
-          </section>
-        </div>
-      </div>
+            )}
+          </div>
+        </section>
 
-      {/* 2D Lite Mode Fallback Content (visible only in 2D LITE mode) */}
-      {isLiteMode && (
-        <div className="lite-content">
-          <div className="lite-grid">
-            {PILLARS.map((p) => (
-              <article key={p.id} className="glass-card">
-                <div className="eyebrow">{p.code}</div>
-                <h3>{p[lang].title}</h3>
-                <p>{p[lang].sub}</p>
-              </article>
-            ))}
+        {/* SECTION 3: A JOURNEY THROUGH TIME */}
+        <section id="timeline" className="flow-section flow-timeline">
+          <JourneyTimeline visible={timelineVisible} lang={lang} />
+        </section>
+
+        {/* SECTION 4: PRESS & PAPER CLIPPINGS */}
+        <section id="archive" className="flow-section flow-archive">
+          <PressClippingsStage lang={lang} />
+        </section>
+
+        {/* SECTION 5: MAYOR IN ACTION (REEL) */}
+        <section id="reel" className="flow-section flow-reel">
+          <VideoReelStage lang={lang} />
+        </section>
+
+        {/* SECTION 6: CONNECT & CLOSING */}
+        <section id="connect" className="flow-section flow-closing">
+          <div className="closing-card">
+            <img
+              src="assets/images/mayor-closing.jpg"
+              alt="Mayor Chitlur Ramesh Goud wearing YSRCP scarf"
+              className="closing-photo"
+              loading="lazy"
+            />
+            <div className="closing-info">
+              <span className="eyebrow">{t.oathBadge}</span>
+              <blockquote className="closing-quote">{PROFILE.heroQuote[lang]}</blockquote>
+              <p className="closing-oath">{PROFILE.oathQuote[lang]}</p>
+              <div className="verified-bio">
+                <div>{PROFILE.parents[lang]}</div>
+                <div>{PROFILE.educationAffidavit[lang]}</div>
+                <div>{PROFILE.contact.office[lang]}</div>
+              </div>
+              <div className="contact-links">
+                <a href={PROFILE.contact.phoneHref} className="contact-chip">
+                  📞 {PROFILE.contact.phone}
+                </a>
+                <a
+                  href={PROFILE.contact.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="contact-chip"
+                >
+                  Instagram
+                </a>
+                <a
+                  href={PROFILE.contact.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="contact-chip"
+                >
+                  Facebook
+                </a>
+              </div>
+            </div>
           </div>
-          <div className="lite-grid">
-            {TIMELINE.map((item) => (
-              <article key={item.year} className="glass-card">
-                <div className="eyebrow">{item.year}</div>
-                <h3>{item[lang].title}</h3>
-                <p>{item[lang].desc}</p>
-              </article>
-            ))}
-          </div>
-          <div className="lite-grid">
-            {MANDATE_STATS.map((s) => (
-              <article key={s.en.label} className="glass-card">
-                <div className="eyebrow">{s.prefix || ''}{s.value.toLocaleString('en-IN')}</div>
-                <h3>{s[lang].label}</h3>
-                <p>{s[lang].sub}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      )}
+        </section>
+      </main>
 
       {/* Interactive 3D Panel Detail Modal */}
       {selectedPanel && (
@@ -404,7 +301,9 @@ export default function App() {
           ) : (
             <div className="modal-card">
               <span className="eyebrow">
-                {selectedPanel.data.year || selectedPanel.data.code || `${selectedPanel.data.prefix || ''}${selectedPanel.data.value?.toLocaleString('en-IN')}`}
+                {selectedPanel.data.year ||
+                  selectedPanel.data.code ||
+                  `${selectedPanel.data.prefix || ''}${selectedPanel.data.value?.toLocaleString('en-IN')}`}
               </span>
               <h3 className="serif-display" style={{ fontSize: '2.2rem', marginBottom: '0.6rem' }}>
                 {selectedPanel.data[lang]?.title || selectedPanel.data[lang]?.label}
@@ -441,7 +340,9 @@ export default function App() {
                     <span>{p.outlet}</span>
                     <span>{p.date}</span>
                   </div>
-                  <p>{p[lang].title} — {p[lang].body}</p>
+                  <p>
+                    {p[lang].title} — {p[lang].body}
+                  </p>
                 </article>
               ))}
             </div>

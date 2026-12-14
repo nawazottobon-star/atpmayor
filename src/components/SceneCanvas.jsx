@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { PILLARS, TIMELINE, GALLERY_PANELS, MANDATE_STATS } from '../data.js';
 import { AuraPortfolioScene } from '../scene3d.js';
 
-export default function SceneCanvas({ isLiteMode, onFallback, onSelectPanel, onScrollProgress }) {
+export default function SceneCanvas({ isLiteMode, onFallback, onSelectPanel, sectionRef }) {
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
 
@@ -30,10 +30,11 @@ export default function SceneCanvas({ isLiteMode, onFallback, onSelectPanel, onS
     }
 
     const onScroll = () => {
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
-      if (sceneRef.current) sceneRef.current.setScrollProgress(progress);
-      if (onScrollProgress) onScrollProgress(progress);
+      if (!sceneRef.current || !sectionRef?.current) return;
+      const rect = sectionRef.current.getBoundingClientRect();
+      const scrollable = Math.max(1, rect.height - window.innerHeight);
+      const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
+      sceneRef.current.setScrollProgress(progress);
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -46,7 +47,7 @@ export default function SceneCanvas({ isLiteMode, onFallback, onSelectPanel, onS
         sceneRef.current = null;
       }
     };
-  }, [isLiteMode, onFallback, onSelectPanel, onScrollProgress]);
+  }, [isLiteMode, onFallback, onSelectPanel, sectionRef]);
 
-  return <canvas id="bg-canvas" ref={canvasRef} aria-hidden="true" />;
+  return <canvas className="universe-canvas" ref={canvasRef} aria-hidden="true" />;
 }

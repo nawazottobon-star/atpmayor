@@ -2,15 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * AURA-style Hero Section:
- * - Giant glowing RAMESH wordmark behind the keyed South Indian Hero intro video (assets/mayor-hero.mp4)
- * - WebGL luma-key shader removes pure black studio & bottom-right watermark cleanly
- * - Plays once on load, holds gracefully on the final Namaskaram pose, with Sound & Replay controls
+ * - Plays mayor-hero.mp4 completely from start to finish on pure black
+ * - Clean WebGL key (uses maxRGB so blue YSRCP scarf stays 100% solid, zero thick black border, zero white spots)
+ * - Giant YSRCP tri-color RAMESH wordmark rises up cinematically at the end behind his Namaskaram pose
  */
-export default function AuraHero({ scrollP, onEnter, lang, fullName, title }) {
+export default function AuraHero({ onEnter, lang, fullName, title }) {
   const canvasRef = useRef(null);
-  const videoRef = useRef(null);
-  const [muted, setMuted] = useState(true);
-  const [ended, setEnded] = useState(false);
+  const [risen, setRisen] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -22,28 +20,21 @@ export default function AuraHero({ scrollP, onEnter, lang, fullName, title }) {
     video.muted = true;
     video.playsInline = true;
     video.autoplay = true;
-    videoRef.current = video;
 
-    const START_OFFSET = 1.6; // Skip the opening foot-only shot
-
-    const onLoadedMeta = () => {
-      if (video.currentTime < START_OFFSET) {
-        video.currentTime = START_OFFSET;
+    const onTimeUpdate = () => {
+      if (video.duration && video.currentTime >= video.duration - 1.4) {
+        setRisen(true);
       }
-      video.play().catch(() => {});
     };
-    video.addEventListener('loadedmetadata', onLoadedMeta);
-
     const onEnded = () => {
-      // Hold gracefully on the final Namaskaram frame
-      setEnded(true);
+      setRisen(true);
       video.pause();
     };
+    video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('ended', onEnded);
 
     video.play().catch(() => {
       const resume = () => {
-        if (video.currentTime < START_OFFSET) video.currentTime = START_OFFSET;
         video.play().catch(() => {});
         window.removeEventListener('pointerdown', resume);
       };
@@ -66,39 +57,39 @@ export default function AuraHero({ scrollP, onEnter, lang, fullName, title }) {
       uniform sampler2D uTex;
       varying vec2 vUv;
 
-      float getLum(vec2 uv) {
+      float getVal(vec2 uv) {
         vec3 c = texture2D(uTex, uv).rgb;
-        return dot(c, vec3(0.299, 0.587, 0.114));
+        return max(c.r, max(c.g, c.b));
       }
 
       void main() {
         vec4 tex = texture2D(uTex, vUv);
-        float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+        // Use max(R,G,B) so saturated YSRCP royal blue & green scarf never drops out
+        float val = max(tex.r, max(tex.g, tex.b));
 
-        // Sample neighborhood so dark facial features (moustache, eyebrows, eyes) stay 100% solid
-        float d = 0.012;
+        float d = 0.004;
         float nMax = max(
-          max(getLum(vUv + vec2(d, 0.0)), getLum(vUv - vec2(d, 0.0))),
-          max(getLum(vUv + vec2(0.0, d)), getLum(vUv - vec2(0.0, d)))
+          max(getVal(vUv + vec2(d, 0.0)), getVal(vUv - vec2(d, 0.0))),
+          max(getVal(vUv + vec2(0.0, d)), getVal(vUv - vec2(0.0, d)))
         );
 
         // Mask out tiny bottom-right Gemini sparkle watermark
         float wmMask = 1.0 - smoothstep(0.78, 0.86, vUv.x) * smoothstep(0.82, 0.90, vUv.y);
-        // Never slice arms/shoulders; only feather extreme 2% edges & bottom fade
-        float edgeX = smoothstep(0.0, 0.02, vUv.x) * (1.0 - smoothstep(0.98, 1.0, vUv.x));
-        float edgeY = smoothstep(0.01, 0.05, vUv.y) * (1.0 - smoothstep(0.88, 0.98, vUv.y));
+        float edgeX = smoothstep(0.0, 0.015, vUv.x) * (1.0 - smoothstep(0.985, 1.0, vUv.x));
+        float edgeY = smoothstep(0.01, 0.04, vUv.y) * (1.0 - smoothstep(0.88, 0.98, vUv.y));
 
-        // Clean outer key + protect inner dark facial features (hair, eyebrows, moustache)
-        float outerKey = smoothstep(0.11, 0.22, lum);
-        float innerFeature = smoothstep(0.22, 0.34, nMax);
-        float keyAlpha = max(outerKey, innerFeature * smoothstep(0.01, 0.03, lum));
+        // Clean tight matte (eliminates black border around shoulders & shirt)
+        float outerKey = smoothstep(0.09, 0.16, val);
+
+        // Inner face/chin/mustache/hair ellipse (100% solid alpha=1.0 across entire face, mustache & chin beard)
+        float faceDist = length(vec2((vUv.x - 0.50) / 0.105, (vUv.y - 0.19) / 0.155));
+        float inFaceCore = 1.0 - smoothstep(0.92, 1.0, faceDist);
+        float keyAlpha = max(outerKey, inFaceCore);
 
         float alpha = keyAlpha * wmMask * edgeX * edgeY;
-        if (alpha < 0.03) discard;
+        if (alpha < 0.25) discard;
 
-        // De-fringe dark studio spill on semi-transparent shirt/shoulder borders
-        vec3 rgb = mix(tex.rgb, max(tex.rgb, vec3(0.82)), (1.0 - alpha) * smoothstep(0.22, 0.5, vUv.y));
-        gl_FragColor = vec4(rgb, alpha);
+        gl_FragColor = vec4(tex.rgb, max(inFaceCore, smoothstep(0.25, 0.9, alpha)));
       }
     `;
 
@@ -151,7 +142,7 @@ export default function AuraHero({ scrollP, onEnter, lang, fullName, title }) {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      video.removeEventListener('loadedmetadata', onLoadedMeta);
+      video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('ended', onEnded);
       video.pause();
       video.removeAttribute('src');
@@ -159,33 +150,31 @@ export default function AuraHero({ scrollP, onEnter, lang, fullName, title }) {
     };
   }, []);
 
-  const toggleSound = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.muted = !v.muted;
-    setMuted(v.muted);
-  };
-
-  const replayIntro = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    setEnded(false);
-    v.currentTime = 1.6;
-    v.play().catch(() => {});
-  };
-
-  const scale = 1 + Math.min(0.28, scrollP * 1.4);
+  const letters = ['R', 'A', 'M', 'E', 'S', 'H'];
 
   return (
-    <div className="aura-hero-wrap" style={{ transform: `scale(${scale})` }}>
-      {/* Giant AURA-style RAMESH wordmark behind the keyed video */}
-      <div className="aura-hero-giant" aria-hidden="true">RAMESH</div>
+    <div className="aura-hero-wrap">
+      {/* z-0: Background radial glow */}
+      <div className="aura-hero-glow" aria-hidden="true" />
 
-      {/* Keyed South Indian Hero Intro Video */}
+      {/* z-10: Staggered 3D Rise-Up & YSRCP Shimmer RAMESH Wordmark */}
+      <div className={`aura-hero-giant ${risen ? 'is-risen' : ''}`} aria-hidden="true">
+        {letters.map((ch, idx) => (
+          <span
+            key={ch + idx}
+            className="aura-letter"
+            style={{ '--l-idx': idx }}
+          >
+            {ch}
+          </span>
+        ))}
+      </div>
+
+      {/* z-20: Keyed Full-Length South Indian Hero Intro Video (normal opaque blend) */}
       <canvas ref={canvasRef} className="aura-hero-video-canvas" />
 
-      {/* Bottom-left editorial lockup matching AURA */}
-      <div className="aura-hero-meta">
+      {/* z-30: Bottom-left editorial lockup */}
+      <div className={`aura-hero-meta ${risen ? 'is-risen' : ''}`}>
         <h1 className="aura-hero-name">{fullName}</h1>
         <p className="aura-hero-title">{title}</p>
         <div className="aura-hero-actions">
