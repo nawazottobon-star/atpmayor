@@ -133,7 +133,7 @@ export const PILLARS = [
 
 export const TIMELINE = [
   {
-    year: 'EARLY YEARS',
+    year: '2001–05',
     en: { title: 'Student & Youth Leader', desc: 'Grassroots activism in Anantapur for student education access, rasta rokos, and civic rights.' },
     te: { title: 'విద్యార్థి & యువజన నాయకుడు', desc: 'అనంతపురంలో విద్యార్థుల హక్కులు, ప్రజా సమస్యలపై క్షేత్రస్థాయి ఉద్యమాలు.' }
   },
@@ -153,7 +153,7 @@ export const TIMELINE = [
     te: { title: '66 మండలాల కోవిడ్ సేవలు', desc: 'ఉమ్మడి అనంతపురం జిల్లాలోని 66 మండలాల్లో కోవిడ్ సహాయక చర్యల సమన్వయం.' }
   },
   {
-    year: 'YSRCP BC CELL',
+    year: 'OCT 2026',
     en: { title: 'State Working President', desc: 'Elevated from Regional Co-ordinator to State Working President; led Oct 2026 34% BC quota protests.' },
     te: { title: 'రాష్ట్ర వర్కింగ్ ప్రెసిడెంట్', desc: 'రీజినల్ కోఆర్డినేటర్ నుండి రాష్ట్ర వర్కింగ్ ప్రెసిడెంట్‌గా, 34% బీసీ రిజర్వేషన్ల పోరాటం.' }
   },

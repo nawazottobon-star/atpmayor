@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { TIMELINE, GALLERY_PANELS } from '../data.js';
 
-// Deeper, more aesthetic curve points in 1000x600 SVG space
+// Reverse order: most recent achievement (Mayor) at the top, earliest at the bottom
+const ORDERED_TIMELINE = [...TIMELINE].reverse();
+
+// Smooth top-to-bottom curve in 1000x820 SVG space (matches .jtt-stage 820px height 1:1)
 const getCurvePoint = (u) => {
   const inv = 1 - u;
-  // Quadratic Bezier: P0(95, 58) -> P1(310, 360) -> P2(885, 415)
-  const x = inv * inv * 95 + 2 * inv * u * 310 + u * u * 885;
-  const y = inv * inv * 58 + 2 * inv * u * 360 + u * u * 415;
+  const x = inv * inv * 85 + 2 * inv * u * 440 + u * u * 890;
+  const y = inv * inv * 82 + 2 * inv * u * 355 + u * u * 525;
   return { x, y };
 };
 
@@ -28,7 +30,7 @@ export default function JourneyTimeline({ visible, lang }) {
   useEffect(() => {
     if (!visible || isPaused) return;
     const timer = setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % TIMELINE.length);
+      setActiveIdx((prev) => (prev + 1) % ORDERED_TIMELINE.length);
     }, 2000);
     return () => clearInterval(timer);
   }, [visible, isPaused]);
@@ -38,27 +40,25 @@ export default function JourneyTimeline({ visible, lang }) {
     if (!rect) return;
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    setTilt({ rx: -ny * 2, ry: nx * 2 });
+    setTilt({ rx: -ny * 1.8, ry: nx * 1.8 });
   };
 
   const handleMouseLeave = () => setTilt({ rx: 0, ry: 0 });
 
-  // Target coordinates on the curve for the active card's spotlight beam
-  const activeU = activeIdx / (TIMELINE.length - 1);
+  const activeU = activeIdx / (ORDERED_TIMELINE.length - 1);
   const targetPt = getCurvePoint(activeU);
   const targetCenterX = targetPt.x;
-  const targetCenterY = targetPt.y + 70;
+  const targetCenterY = targetPt.y + 85;
 
-  // Clock hub at (835, 138)
-  const hubX = 835;
-  const hubY = 138;
+  // Clock hub at (845, 145)
+  const hubX = 845;
+  const hubY = 145;
   const dx = targetCenterX - hubX;
   const dy = targetCenterY - hubY;
   const len = Math.hypot(dx, dy) || 1;
   const perpX = (-dy / len) * 68;
   const perpY = (dx / len) * 68;
 
-  // Long & short clock hand angles (advance smoothly with activeIdx)
   const longHandAngle = -90 + activeIdx * 55;
   const shortHandAngle = 150 + activeIdx * 24;
 
@@ -75,7 +75,7 @@ export default function JourneyTimeline({ visible, lang }) {
       {/* LEFT COLUMN: Title + Bottom-Left Ramesh & Jagan Photo */}
       <div className="jtt-left-col">
         <div>
-          <span className="jtt-eyebrow">03 / 2004 – 2026</span>
+          <span className="jtt-eyebrow">03 / 2026 – 2004</span>
           <h2 className="serif-display jtt-title">
             A<br />JOURNEY<br />THROUGH<br />TIME
           </h2>
@@ -104,10 +104,10 @@ export default function JourneyTimeline({ visible, lang }) {
           transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`
         }}
       >
-        {/* Clock Dial (Long & Short Hands) + Sweeping Spotlight Beam + Deeper YSRCP Ribbon */}
+        {/* Clock Dial + Sweeping Spotlight Beam + YSRCP Ribbon */}
         <svg
           className="jtt-arc-svg"
-          viewBox="0 0 1000 600"
+          viewBox="0 0 1000 820"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
@@ -125,17 +125,23 @@ export default function JourneyTimeline({ visible, lang }) {
               <stop offset="100%" stopColor="#008751" stopOpacity="0.16" />
             </linearGradient>
             <clipPath id="jttClockClip">
-              <circle r="108" />
+              <circle r="96" />
             </clipPath>
             <radialGradient id="jttClockVignette" cx="50%" cy="50%" r="50%">
-              <stop offset="55%" stopColor="#050a14" stopOpacity="0" />
-              <stop offset="88%" stopColor="#050a14" stopOpacity="0.68" />
-              <stop offset="100%" stopColor="#02040a" stopOpacity="0.92" />
+              <stop offset="72%" stopColor="#050a14" stopOpacity="0" />
+              <stop offset="94%" stopColor="#050a14" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#02040a" stopOpacity="0.85" />
             </radialGradient>
             <linearGradient id="jttBezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#3b8bff" />
-              <stop offset="50%" stopColor="#ffffff" />
+              <stop offset="32%" stopColor="#f5c451" />
+              <stop offset="68%" stopColor="#ffffff" />
               <stop offset="100%" stopColor="#00e68a" />
+            </linearGradient>
+            <linearGradient id="jttGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffe08a" />
+              <stop offset="50%" stopColor="#f5c451" />
+              <stop offset="100%" stopColor="#b87d14" />
             </linearGradient>
             <filter id="jttGlow">
               <feGaussianBlur stdDeviation="4" result="blur" />
@@ -149,7 +155,7 @@ export default function JourneyTimeline({ visible, lang }) {
             </filter>
           </defs>
 
-          {/* Soft Volumetric 3-Band YSRCP Spotlight Beam (Blue | White | Green) */}
+          {/* Soft Volumetric 3-Band YSRCP Spotlight Beam */}
           <g filter="url(#jttBeamSoft)">
             <polygon
               points={`${hubX},${hubY} ${targetCenterX + perpX * 1.15},${targetCenterY + perpY * 1.15} ${targetCenterX + perpX * 0.32},${targetCenterY + perpY * 0.32}`}
@@ -171,32 +177,34 @@ export default function JourneyTimeline({ visible, lang }) {
             />
           </g>
 
-          {/* Larger Luxury Chronograph Clock Dial in Upper-Right */}
+          {/* Upper-Right Royal Grand Chronograph Clock (Center Portrait Unobstructed) */}
           <g className="jtt-clock" transform={`translate(${hubX}, ${hubY})`}>
-            {/* Outer ambient halo */}
-            <circle r="142" fill="none" stroke="rgba(46, 123, 255, 0.18)" strokeWidth="1" />
-            {/* Dark watch case */}
-            <circle r="134" fill="#060c18" stroke="url(#jttBezelGrad)" strokeWidth="3" filter="url(#jttGlow)" />
+            {/* Outer Royal Halo & Double Bezel */}
+            <circle r="148" fill="none" stroke="rgba(245, 196, 81, 0.22)" strokeWidth="1" />
+            <circle r="142" fill="none" stroke="rgba(59, 139, 255, 0.28)" strokeWidth="1.2" />
+            <circle r="136" fill="#060c18" stroke="url(#jttBezelGrad)" strokeWidth="3.5" filter="url(#jttGlow)" />
+            <circle r="129" fill="none" stroke="url(#jttGoldGrad)" strokeWidth="1" opacity="0.65" />
 
-            {/* YSR Wheel inside dial with soft dark rim vignette */}
+            {/* Clear YSR Portrait & Wheel inside Inner Gold Ring */}
             <image
               href="assets/images/ysr-clock-wheel.jpg"
-              x="-110"
-              y="-110"
-              width="220"
-              height="220"
+              x="-98"
+              y="-98"
+              width="196"
+              height="196"
               preserveAspectRatio="xMidYMid slice"
               clipPath="url(#jttClockClip)"
-              opacity="0.72"
+              opacity="0.96"
             />
-            <circle r="108" fill="url(#jttClockVignette)" />
+            <circle r="96" fill="url(#jttClockVignette)" />
+            <circle r="96" fill="none" stroke="url(#jttGoldGrad)" strokeWidth="2" />
 
-            {/* 60-tick precision chronograph chapter ring */}
+            {/* 60-tick Precision Chapter Ring */}
             {Array.from({ length: 60 }).map((_, idx) => {
               const a = (idx / 60) * Math.PI * 2 - Math.PI / 2;
               const isHour = idx % 5 === 0;
-              const r1 = isHour ? 112 : 117;
-              const r2 = 123;
+              const r1 = isHour ? 118 : 122;
+              const r2 = 127;
               return (
                 <line
                   key={idx}
@@ -204,50 +212,49 @@ export default function JourneyTimeline({ visible, lang }) {
                   y1={Math.sin(a) * r1}
                   x2={Math.cos(a) * r2}
                   y2={Math.sin(a) * r2}
-                  stroke={isHour ? '#ffffff' : 'rgba(180, 200, 235, 0.45)'}
+                  stroke={isHour ? '#ffe08a' : 'rgba(200, 215, 240, 0.48)'}
                   strokeWidth={isHour ? '2.2' : '1'}
                 />
               );
             })}
 
-            {/* Bold 12 / 3 / 6 / 9 Clock Numerals */}
+            {/* Royal Roman Numerals (XII / III / VI / IX) */}
             {[
-              { lbl: '12', x: 0, y: -96 },
-              { lbl: '3', x: 98, y: 5 },
-              { lbl: '6', x: 0, y: 105 },
-              { lbl: '9', x: -98, y: 5 }
+              { lbl: 'XII', x: 0, y: -103 },
+              { lbl: 'III', x: 109, y: 5 },
+              { lbl: 'VI', x: 0, y: 113 },
+              { lbl: 'IX', x: -109, y: 5 }
             ].map((n) => (
               <text
                 key={n.lbl}
                 x={n.x}
                 y={n.y}
                 textAnchor="middle"
-                fill="#ffffff"
-                fontSize="14"
+                fill="#ffe08a"
+                fontSize="13"
                 fontWeight="700"
-                fontFamily="Space Grotesk, sans-serif"
-                style={{ textShadow: '0 2px 6px rgba(0,0,0,0.95)' }}
+                fontFamily="Cormorant Garamond, Georgia, serif"
+                letterSpacing="1"
               >
                 {n.lbl}
               </text>
             ))}
 
-            {/* Tapered Short Hour Hand */}
+            {/* Peripheral Orbital Hour Hand (sits on outer ring, never crosses portrait) */}
             <g transform={`rotate(${shortHandAngle})`} style={{ transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)' }}>
-              <polygon points="-4,12 4,12 1.5,-66 -1.5,-66" fill="#00e68a" stroke="#04120c" strokeWidth="1" />
+              <polygon points="-5,-97 5,-97 0,-118" fill="#00e68a" stroke="#ffffff" strokeWidth="1" filter="url(#jttGlow)" />
             </g>
-            {/* Tapered Long Minute Hand */}
+
+            {/* Peripheral Orbital Minute Hand (sits on outer ring, never crosses portrait) */}
             <g transform={`rotate(${longHandAngle})`} style={{ transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)' }}>
-              <polygon points="-3,14 3,14 1,-102 -1,-102" fill="#ffffff" stroke="#081020" strokeWidth="1" />
+              <polygon points="-3.5,-97 3.5,-97 0,-127" fill="#ffffff" stroke="#3b8bff" strokeWidth="1" filter="url(#jttGlow)" />
             </g>
-            {/* Center Crown Pin */}
-            <circle r="9" fill="#0b4ea2" stroke="#ffffff" strokeWidth="2.5" filter="url(#jttGlow)" />
           </g>
 
-          {/* Deeper 3-Strand YSRCP Party-Colour Curved Ribbon */}
+          {/* 3-Strand YSRCP Party-Colour Curved Ribbon connecting all 6 cards */}
           <path
             className="jtt-spline-path"
-            d="M 95 52 Q 310 354 885 409"
+            d="M 85 76 Q 440 349 890 519"
             fill="none"
             stroke="#2e7bff"
             strokeWidth="3.2"
@@ -255,14 +262,14 @@ export default function JourneyTimeline({ visible, lang }) {
           />
           <path
             className="jtt-spline-path"
-            d="M 95 58 Q 310 360 885 415"
+            d="M 85 82 Q 440 355 890 525"
             fill="none"
             stroke="#ffffff"
             strokeWidth="2.2"
           />
           <path
             className="jtt-spline-path"
-            d="M 95 64 Q 310 366 885 421"
+            d="M 85 88 Q 440 361 890 531"
             fill="none"
             stroke="#00e68a"
             strokeWidth="3.2"
@@ -270,18 +277,17 @@ export default function JourneyTimeline({ visible, lang }) {
           />
         </svg>
 
-        {/* Cards Stacked Along the Deeper Curve */}
+        {/* Non-Overlapping Cards Centered Dead-On Each Timeline Dot */}
         <div className="jtt-cards-row">
-          {TIMELINE.map((item, idx) => {
-            const u = idx / (TIMELINE.length - 1);
+          {ORDERED_TIMELINE.map((item, idx) => {
+            const u = idx / (ORDERED_TIMELINE.length - 1);
             const pt = getCurvePoint(u);
             const isFocus = activeIdx === idx;
             const dist = Math.abs(activeIdx - idx);
-            const photo = GALLERY_PANELS[idx % GALLERY_PANELS.length]?.img;
+            const photo = GALLERY_PANELS[(ORDERED_TIMELINE.length - 1 - idx) % GALLERY_PANELS.length]?.img;
 
-            // Convert 1000x600 SVG coords to % and center horizontally
-            const leftPct = (pt.x / 1000) * 100 - 7.5;
-            const topPct = (pt.y / 600) * 100 - 5.2;
+            const leftPct = (pt.x / 1000) * 100;
+            const topPct = (pt.y / 820) * 100;
 
             return (
               <div
@@ -292,7 +298,7 @@ export default function JourneyTimeline({ visible, lang }) {
                   top: `${topPct}%`,
                   '--stagger': idx,
                   zIndex: isFocus ? 30 : 10 + idx,
-                  opacity: isFocus ? 1 : Math.max(0.48, 0.8 - dist * 0.08)
+                  opacity: isFocus ? 1 : Math.max(0.55, 0.85 - dist * 0.06)
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
