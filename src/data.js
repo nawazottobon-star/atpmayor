@@ -138,12 +138,12 @@ export const TIMELINE = [
     te: { title: 'విద్యార్థి & యువజన నాయకుడు', desc: 'అనంతపురంలో విద్యార్థుల హక్కులు, ప్రజా సమస్యలపై క్షేత్రస్థాయి ఉద్యమాలు.' }
   },
   {
-    year: 'BC JAC',
+    year: '2020–24',
     en: { title: 'State General Secretary', desc: 'Led Backward Classes JAC campaigns in Anantapur for BC welfare and socio-economic equity.' },
     te: { title: 'రాష్ట్ర ప్రధాన కార్యదర్శి', desc: 'బీసీ సంక్షేమం మరియు సామాజిక న్యాయం కోసం బీసీ జేఏసీ పోరాటాలకు నాయకత్వం.' }
   },
   {
-    year: 'RAYALASEEMA',
+    year: '2022–24',
     en: { title: 'Monitoring Committee Chief', desc: 'District President — Rayalaseema Monitoring Committee, driving regional public grievance initiatives.' },
     te: { title: 'మానిటరింగ్ కమిటీ అధ్యక్షుడు', desc: 'రాయలసీమ మానిటరింగ్ కమిటీ జిల్లా అధ్యక్షుడిగా ప్రజా సమస్యల పరిష్కారానికి కృషి.' }
   },

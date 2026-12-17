@@ -311,7 +311,16 @@ export default function JourneyTimeline({ visible, lang }) {
 
                 <article className="jtt-card">
                   <div className="jtt-card-img-wrap">
-                    <img src={photo} alt={item[lang].title} loading="lazy" />
+                    <img
+                      src={photo}
+                      alt={item[lang].title}
+                      loading="lazy"
+                      style={
+                        photo?.includes('event-press-ysrcp-scarf')
+                          ? { objectPosition: '56% 34%' }
+                          : undefined
+                      }
+                    />
                   </div>
                   <div className="jtt-card-body">
                     <div className="jtt-card-year">{item.year}</div>

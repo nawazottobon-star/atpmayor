@@ -1106,7 +1106,7 @@ body.fallback-2d .lite-backdrop {
 }
 
 .jtt-card-img-wrap {
-  height: 68px;
+  height: 76px;
   overflow: hidden;
 }
 
@@ -1114,7 +1114,7 @@ body.fallback-2d .lite-backdrop {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top center;
+  object-position: 50% 22%;
 }
 
 .jtt-card-body {
