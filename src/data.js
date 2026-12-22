@@ -373,11 +373,10 @@ export const PRESS_CLIPPINGS = [
 ];
 
 export const VIDEO_REEL = [
-  { id: '01', src: 'assets/videos/clip-2.mp4', en: 'Public Outreach & Field Visit', te: 'ప్రజా సంపర్కం & క్షేత్ర స్థాయి పర్యటన' },
-  { id: '02', src: 'assets/videos/clip-6.mp4', en: 'Anantapur Civic Moments', te: 'అనంతపురం నగర సేవా దృశ్యాలు' },
-  { id: '03', src: 'assets/videos/clip-7.mp4', en: 'Public Address & Rally — I', te: 'ప్రజా సభ & ర్యాలీ దృశ్యాలు — 1' },
-  { id: '04', src: 'assets/videos/clip-8.mp4', en: 'Public Address & Rally — II', te: 'ప్రజా సభ & ర్యాలీ దృశ్యాలు — 2' },
-  { id: '05', src: 'assets/videos/clip-9.mp4', en: 'Mayor’s Civic Highlights', te: 'మేయర్ నగర సేవా విశేషాలు' }
+  { id: '01', youtubeId: 'clx-XLvVomU', src: 'assets/videos/clip-2.mp4', en: 'Public Outreach & Field Visit', te: 'ప్రజా సంపర్కం & క్షేత్ర స్థాయి పర్యటన' },
+  { id: '02', youtubeId: 'wOGJImTaXqM', src: 'assets/videos/clip-6.mp4', en: 'Anantapur Civic Moments', te: 'అనంతపురం నగర సేవా దృశ్యాలు' },
+  { id: '03', youtubeId: '-KcYMu9iIoA', src: 'assets/videos/clip-7.mp4', en: 'Public Address & Rally — I', te: 'ప్రజా సభ & ర్యాలీ దృశ్యాలు — 1' },
+  { id: '04', youtubeId: 'ee-3EDtUerE', src: 'assets/videos/clip-8.mp4', en: 'Public Address & Rally — II', te: 'ప్రజా సభ & ర్యాలీ దృశ్యాలు — 2' }
 ];
 
 export const BROADCAST_CLIPS = [
